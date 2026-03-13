@@ -1,0 +1,166 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "AM_BRCR7 Hub | Brainrots",
+   LoadingTitle = "Loading...",
+   LoadingSubtitle = "by AM_BRCR7",
+   ConfigurationSaving = {Enabled = false}
+})
+
+local MainTab = Window:CreateTab("التحكم / Control", 4483362458)
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local root = character:WaitForChild("HumanoidRootPart")
+local hum = character:WaitForChild("Humanoid")
+
+local returnLocation = CFrame.new(-0.24, 4.57, -7.98)
+local isFarming = false
+local autoCelestial = false
+local autoGodly = false
+local selectedAreas = {}
+local walkSpeedValue = 16
+
+task.spawn(function()
+    local VirtualUser = game:GetService("VirtualUser")
+    player.Idled:Connect(function()
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end)
+    Rayfield:Notify({
+       Title = "Anti-AFK Active",
+       Content = "Active",
+       Duration = 5,
+       Image = 4483362458,
+    })
+end)
+
+task.spawn(function()
+    game:GetService("RunService").RenderStepped:Connect(function()
+        if hum.MoveDirection.Magnitude > 0 then
+            root.Velocity = Vector3.new(hum.MoveDirection.X * walkSpeedValue, root.Velocity.Y, hum.MoveDirection.Z * walkSpeedValue)
+        end
+    end)
+end)
+
+local function longPressE(target, duration)
+    local prompt = target:FindFirstChildOfClass("ProximityPrompt") or target:FindFirstChildWhichIsA("ProximityPrompt", true)
+    if prompt then
+        local start = tick()
+        repeat
+            prompt:InputHoldBegin()
+            task.wait(0.1)
+        until tick() - start >= duration or not (isFarming or autoCelestial or autoGodly)
+        prompt:InputHoldEnd()
+    end
+end
+
+MainTab:CreateSection("الفرم الرئيسي / Main Farm")
+
+MainTab:CreateDropdown({
+   Name = "اختر مناطق الفرم / Select Areas",
+   Options = {"Common", "Rare", "Epic", "Legendary", "Mythic", "Secret"},
+   CurrentOption = {"Common"},
+   MultipleOptions = true,
+   Callback = function(Options) selectedAreas = Options end,
+})
+
+MainTab:CreateToggle({
+   Name = "تشغيل الفرم (انتظار 5ث) / Auto Farm",
+   CurrentValue = false,
+   Callback = function(Value)
+      isFarming = Value
+      task.spawn(function()
+         while isFarming do
+            for _, areaName in pairs(selectedAreas) do
+               local area = game.Workspace.GameFolder.Brainrots:FindFirstChild(areaName)
+               if area and isFarming then
+                  for _, item in pairs(area:GetChildren()) do
+                     if not isFarming then break end
+                     root.CFrame = item.WorldPivot * CFrame.new(0, 3, 0)
+                     longPressE(item, 8)
+                     root.CFrame = returnLocation
+                     task.wait(5)
+                  end
+               end
+            end
+            task.wait(1)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateSection("الأولوية / Priority")
+
+MainTab:CreateToggle({
+   Name = "أولوية / Auto Celestial",
+   CurrentValue = false,
+   Callback = function(Value)
+      autoCelestial = Value
+      task.spawn(function()
+         while autoCelestial do
+            local cat = game.Workspace.GameFolder.Brainrots:FindFirstChild("Celestial")
+            local item = cat and cat:GetChildren()[1]
+            if item then
+               root.CFrame = item.WorldPivot * CFrame.new(0, 3, 0)
+               longPressE(item, 8)
+               root.CFrame = returnLocation
+               task.wait(5)
+            end
+            task.wait(1)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "أولوية / Auto Godly",
+   CurrentValue = false,
+   Callback = function(Value)
+      autoGodly = Value
+      task.spawn(function()
+         while autoGodly do
+            local cat = game.Workspace.GameFolder.Brainrots:FindFirstChild("Godly")
+            local item = cat and cat:GetChildren()[1]
+            if item then
+               root.CFrame = item.WorldPivot * CFrame.new(0, 3, 0)
+               longPressE(item, 8)
+               root.CFrame = returnLocation
+               task.wait(5)
+            end
+            task.wait(1)
+         end
+      end)
+   end,
+})
+
+MainTab:CreateSection("تعديلات اللاعب / Player Settings")
+
+MainTab:CreateSlider({
+   Name = "دفع المشي / Walk Speed",
+   Range = {16, 500},
+   Increment = 1,
+   CurrentValue = 16,
+   Callback = function(V) walkSpeedValue = V end,
+})
+
+MainTab:CreateSlider({
+   Name = "قوة القفز / Jump Power",
+   Range = {50, 400},
+   Increment = 1,
+   CurrentValue = 50,
+   Callback = function(V)
+      hum.UseJumpPower = true
+      hum.JumpPower = V
+   end,
+})
+
+MainTab:CreateSection("أخرى / Others")
+
+MainTab:CreateButton({
+   Name = "حذف اللافا / Remove Lava",
+   Callback = function()
+      local lava = game.Workspace:FindFirstChild("GameFolder") and game.Workspace.GameFolder:FindFirstChild("Lavas")
+      if lava then lava:Destroy() end
+   end,
+})
